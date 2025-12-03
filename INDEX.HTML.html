@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UzAuto Motors Powertrain JSC – Invoice Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Chart.js for charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for reading & writing Excel files (for optional manual upload + exports) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --danger: #dc2626;
+      --warning: #ea580c;
+      --success: #16a34a;
+      --text-main: #0f172a;
+      --text-muted: #6b7280;
+      --border-soft: #e5e7eb;
+      --radius-lg: 16px;
+      --shadow-soft: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    /* HEADER + LOGO */
+
+    header {
+      padding: 20px 32px 8px;
+      background: var(--accent);          /* BLUE HEADER */
+      border-bottom: 1px solid var(--accent);
+      color: #ffffff;                     /* WHITE TEXT */
+    }
+
+    .header-with-logo {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .company-logo {
+      width: 220px;
+      height: auto;
+      border-radius: 72px;
+      background: rgba(239,246,255,0.9);
+      padding: 6px 16px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.25);
+    }
+
+    .header-text h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;                     /* WHITE */
+    }
+
+    .header-text p {
+      margin: 4px 0 0;
+      color: #e5efff;                     /* LIGHT WHITE/BLUE */
+      font-size: 14px;
+    }
+
+    .header-subbrand {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #bfdbfe;                     /* LIGHT BLUE */
+      margin-bottom: 4px;
+    }
+
+    /* LAYOUT */
+
+    .container {
+      padding: 0 32px 32px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .toolbar {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-input-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    }
+
+    .file-input-label span.icon { font-size: 16px; }
+
+    #excelFile { display: none; }
+
+    .info-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+      font-size: 12px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* KPI CARDS */
+
+    .kpi-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 2px;
+      color: #111827;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .kpi-tag {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e5f3ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .kpi-tag.danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .kpi-tag.brand {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    /* PANELS & CHARTS */
+
+    .panel {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 16px 16px;
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel h2 span.bullet {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 260px !important;
+      background-color: #ffffff;
+    }
+
+    .charts-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.8fr);
+      gap: 16px;
+    }
+
+    .charts-grid.single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    /* TABLES */
+
+    .tables-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.3fr);
+      gap: 16px;
+    }
+
+    .table-wrapper {
+      max-height: 280px;
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f9fafb;
+      z-index: 1;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    tr:nth-child(even) td {
+      background: #ffffff;
+    }
+
+    tr:nth-child(odd) td {
+      background: #f9fafb;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 500;
+      display: inline-block;
+    }
+
+    .badge-danger { background: #fee2e2; color: #b91c1c; }
+    .badge-warning { background: #ffedd5; color: #c2410c; }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-soft   { background: #e5e7eb; color: #374151; }
+
+    .full-table-section {
+      margin-top: 22px;
+    }
+
+    .full-table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 6px 10px;
+      font-size: 12px;
+      min-width: 220px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .search-input::placeholder {
+      color: #9ca3af;
+    }
+
+    .range-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .range-controls label {
+      font-size: 12px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-controls input[type="date"] {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .primary-button,
+    .range-button {
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: white;
+      font-size: 12px;
+      padding: 6px 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+    }
+
+    .primary-button:hover,
+    .range-button:hover {
+      background: #1d4ed8;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* CHAT WIDGET */
+
+    .chat-widget {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      font-size: 14px;
+    }
+
+    .chat-toggle {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37,99,235,0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-toggle span.icon {
+      font-size: 18px;
+    }
+
+    .chat-window {
+      position: absolute;
+      bottom: 52px;
+      right: 0;
+      width: 260px;
+      max-height: 320px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.18);
+      border: 1px solid var(--border-soft);
+      display: none;
+      overflow: hidden;
+    }
+
+    .chat-window.open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--text-main);
+      background: #eff6ff;
+    }
+
+    .chat-body {
+      flex: 1;
+      padding: 8px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+
+    .chat-message {
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .chat-message.user {
+      text-align: right;
+      color: #111827;
+    }
+
+    .chat-message.bot {
+      text-align: left;
+      color: var(--text-muted);
+    }
+
+    .chat-footer {
+      padding: 6px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      gap: 4px;
+      background: #f9fafb;
+    }
+
+    .chat-input {
+      flex: 1;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .chat-send {
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .container { padding: 0 16px 24px; }
+      header { padding: 16px 16px 4px; }
+      .charts-grid,
+      .tables-grid { grid-template-columns: minmax(0, 1fr); }
+      .header-with-logo { flex-direction: row; align-items: flex-start; }
+      .chat-window { width: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-with-logo">
+      <img src="logo.png" alt="UzAuto Motors Powertrain Logo" class="company-logo">
+      <div class="header-text">
+        <div class="header-subbrand">Finance · Engine Production</div>
+        <h1>UZAUTO MOTORS POWERTRAIN JSC</h1>
+        <p>Supplier Invoice & Payment Dashboard – clear view on debt, payments, and category spend.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="info-chip">
+          Engine Division · Finance Control Dashboard
+        </div>
+
+        <label for="excelFile" class="file-input-label">
+          <span class="icon">📁</span>
+          <span>Upload Excel (optional)</span>
+        </label>
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+
+        <div class="info-chip">
+          Auto: invoice_data.xlsx via Python API · Headers: Supplier, ContractNumber, InvoiceNumber, Amount, Currency, Status,
+          DueDate, PaymentDate, IsPrepayment, Category
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <div class="summary-text" id="fileInfo">Loading data from server: /api/invoices …</div>
+      </div>
+    </div>
+
+    <!-- KPI cards -->
+    <!-- (unchanged content below – UI only) -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Debt (Unpaid)</div>
+        <div class="kpi-value" id="kpiTotalDebt">–</div>
+        <div class="kpi-sub">All open supplier invoices (sum of amounts, all currencies)</div>
+        <div class="kpi-tag danger">Risk</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Overdue</div>
+        <div class="kpi-value" id="kpiTotalOverdue">–</div>
+        <div class="kpi-sub">Unpaid & past due invoices</div>
+        <div class="kpi-tag danger">Overdue</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Paid – Last 10 Days</div>
+        <div class="kpi-value" id="kpiLast10DaysPayments">–</div>
+        <div class="kpi-sub">Total paid by PaymentDate in last 10 days</div>
+        <div class="kpi-tag brand">Cash Out</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Paid – This Month</div>
+        <div class="kpi-value" id="kpiThisMonthPayments">–</div>
+        <div class="kpi-sub">Paid in current calendar month</div>
+        <div class="kpi-tag brand">Month-to-date</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Prepayments</div>
+        <div class="kpi-value" id="kpiPrepayments">–</div>
+        <div class="kpi-sub">Invoices marked as prepayment</div>
+        <div class="kpi-tag">Advance</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Overdue Invoices</div>
+        <div class="kpi-value" id="kpiOverdueCount">–</div>
+        <div class="kpi-sub">Number of overdue items</div>
+        <div class="kpi-tag danger">Count</div>
+      </div>
+      <!-- USD/UZS FX RATE -->
+      <div class="kpi-card">
+        <div class="kpi-label">USD / UZS (Today)</div>
+        <div class="kpi-value" id="usdRate">Loading…</div>
+        <div class="kpi-sub">Official rate from CBU.uz</div>
+        <div class="kpi-tag brand">FX</div>
+      </div>
+    </div>
+
+    <!-- Date range selector for paid amount & debts -->
+    <div class="panel" style="margin-top:16px;">
+      <h2><span class="bullet"></span> Period Analysis – Paid & Debt</h2>
+      <div class="panel-subtitle">
+        Choose a date range. We show:
+        <br>• Total paid in the period in EUR and USD (by PaymentDate, status = Paid)
+        <br>• Total unpaid debt in EUR and USD with DueDate in the period (status = Unpaid)
+      </div>
+      <div class="range-controls">
+        <label>From
+          <input type="date" id="rangeFrom">
+        </label>
+        <label>To
+          <input type="date" id="rangeTo">
+        </label>
+        <button class="range-button" id="rangeBtn">Calculate</button>
+      </div>
+      <div class="panel-subtitle" id="rangeResult">
+        Total paid in selected period – EUR: – , USD: –<br>
+        Unpaid debt (DueDate in period) – EUR: – , USD: –
+      </div>
+    </div>
+
+    <!-- Cash Flow Forecast -->
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-header-row">
+        <h2><span class="bullet"></span> Cash Flow Forecast (Unpaid Invoices)</h2>
+        <button class="primary-button" id="downloadCashFlowBtn">Download Cash Flow Data (Excel)</button>
+      </div>
+      <div class="panel-subtitle">
+        Upcoming cash out needed based on due dates of unpaid invoices (all currencies, raw sums).
+      </div>
+      <div class="kpi-grid" style="margin-top:4px; grid-template-columns: repeat(auto-fit,minmax(140px,1fr));">
+        <div class="kpi-card" style="padding:10px 12px; box-shadow:none; border-radius:12px;">
+          <div class="kpi-label">0–7 days</div>
+          <div class="kpi-value" id="cf7">–</div>
+          <div class="kpi-sub">Due within 1 week</div>
+        </div>
+        <div class="kpi-card" style="padding:10px 12px; box-shadow:none; border-radius:12px;">
+          <div class="kpi-label">8–14 days</div>
+          <div class="kpi-value" id="cf14">–</div>
+          <div class="kpi-sub">Due in next 2 weeks</div>
+        </div>
+        <div class="kpi-card" style="padding:10px 12px; box-shadow:none; border-radius:12px;">
+          <div class="kpi-label">15–30 days</div>
+          <div class="kpi-value" id="cf30">–</div>
+          <div class="kpi-sub">Due this month</div>
+        </div>
+        <div class="kpi-card" style="padding:10px 12px; box-shadow:none; border-radius:12px;">
+          <div class="kpi-label">31–60 days</div>
+          <div class="kpi-value" id="cf60">–</div>
+          <div class="kpi-sub">Next 2 months</div>
+        </div>
+      </div>
+      <div class="panel-subtitle" style="margin-top:8px;">Forecast chart (raw sums of overdue + upcoming unpaid invoices):</div>
+      <canvas id="cashFlowChart"></canvas>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Payments Trend</h2>
+          <button class="primary-button" id="downloadTrendBtn">Download Trend Data (Excel)</button>
+        </div>
+        <div class="panel-subtitle">Total payments by month (last 12 months, sum of paid invoices).</div>
+        <canvas id="paymentsTrendChart"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Top 10 Suppliers by Paid Amount</h2>
+          <button class="primary-button" id="downloadTopSuppliersBtn">Download Top Suppliers (Excel)</button>
+        </div>
+        <div class="panel-subtitle">Sum of paid invoices per supplier.</div>
+        <canvas id="topSuppliersChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Category + Debt Share -->
+    <div class="charts-grid" style="margin-top:16px;">
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Category Breakdown</h2>
+          <button class="primary-button" id="downloadCategoryBtn">Download Category Data (Excel)</button>
+        </div>
+        <div class="panel-subtitle">
+          Unpaid debt by Direct, Indirect, Service and Other. Helps distinguish production vs overhead vs services.
+        </div>
+        <canvas id="categoryChart"></canvas>
+        <div class="panel-subtitle" id="snapshotInfo" style="margin-top:8px;">
+          Data automatically loaded from invoice_data.xlsx via Python backend.
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Supplier Share of Debt</h2>
+          <button class="primary-button" id="downloadDebtShareBtn">Download Debt Share (Excel)</button>
+        </div>
+        <div class="panel-subtitle">
+          Share of total unpaid amount by supplier (top 8 suppliers + “Others”).
+        </div>
+        <canvas id="debtShareChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Tables: Overdue & Upcoming -->
+    <div class="tables-grid">
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Overdue Invoices</h2>
+          <button class="primary-button" id="downloadOverdueBtn">Download Overdue (Excel)</button>
+        </div>
+        <div class="panel-subtitle">Unpaid invoices with due date before today.</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Invoice #</th>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Due Date</th>
+                <th>Days Overdue</th>
+              </tr>
+            </thead>
+            <tbody id="overdueTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2><span class="bullet"></span> Upcoming Payments (Next 14 Days)</h2>
+          <button class="primary-button" id="downloadUpcomingBtn">Download Upcoming (Excel)</button>
+        </div>
+        <div class="panel-subtitle">Unpaid invoices due soon.</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Invoice #</th>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Due Date</th>
+                <th>Days Left</th>
+              </tr>
+            </thead>
+            <tbody id="upcomingTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prepayments & Full list -->
+    <div class="tables-grid" style="margin-top:16px;">
+      <div class="panel">
+        <h2><span class="bullet"></span> Prepayment Invoices</h2>
+        <div class="panel-subtitle">Invoices marked as prepayment (IsPrepayment = Yes).</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Invoice #</th>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Status</th>
+                <th>Paid Date</th>
+              </tr>
+            </thead>
+            <tbody id="prepaymentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel full-table-section">
+        <div class="full-table-header">
+          <div>
+            <h2 style="margin:0;"><span class="bullet"></span> All Invoices</h2>
+            <div class="panel-subtitle">
+              Search by supplier, invoice number, contract or category (Direct / Indirect / Service).
+            </div>
+          </div>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search supplier, invoice, contract, category...">
+        </div>
+        <div class="table-wrapper" style="max-height:260px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Invoice #</th>
+                <th>Contract</th>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Status</th>
+                <th>Category</th>
+                <th>Due</th>
+                <th>Paid</th>
+                <th>Prepay</th>
+              </tr>
+            </thead>
+            <tbody id="allTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    © UzAuto Motors Powertrain JSC · Finance Department · Engine Production
+  </footer>
+
+  <!-- CHAT WIDGET -->
+  <div class="chat-widget">
+    <button class="chat-toggle" id="chatToggle">
+      <span class="icon">💬</span>
+      <span>Chat</span>
+    </button>
+    <div class="chat-window" id="chatWindow">
+      <div class="chat-header">
+        Finance Helper (local notes)
+      </div>
+      <div class="chat-body" id="chatBody">
+        <div class="chat-message bot">
+          Type a note or question (this is a simple local helper, not connected to the internet).
+        </div>
+      </div>
+      <div class="chat-footer">
+        <input type="text" id="chatInput" class="chat-input" placeholder="Write a message...">
+        <button class="chat-send" id="chatSend">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const excelInput = document.getElementById('excelFile');
+    const fileInfo   = document.getElementById('fileInfo');
+    const searchInput = document.getElementById('searchInput');
+
+    const rangeFrom = document.getElementById('rangeFrom');
+    const rangeTo   = document.getElementById('rangeTo');
+    const rangeBtn  = document.getElementById('rangeBtn');
+    const rangeResult = document.getElementById('rangeResult');
+
+    const downloadTrendBtn        = document.getElementById('downloadTrendBtn');
+    const downloadTopSuppliersBtn = document.getElementById('downloadTopSuppliersBtn');
+    const downloadCategoryBtn     = document.getElementById('downloadCategoryBtn');
+    const downloadDebtShareBtn    = document.getElementById('downloadDebtShareBtn');
+    const downloadCashFlowBtn     = document.getElementById('downloadCashFlowBtn');
+    const downloadOverdueBtn      = document.getElementById('downloadOverdueBtn');
+    const downloadUpcomingBtn     = document.getElementById('downloadUpcomingBtn');
+
+    // KPI elements
+    const kpiTotalDebt        = document.getElementById('kpiTotalDebt');
+    const kpiTotalOverdue     = document.getElementById('kpiTotalOverdue');
+    const kpiLast10DaysPayments = document.getElementById('kpiLast10DaysPayments');
+    const kpiThisMonthPayments= document.getElementById('kpiThisMonthPayments');
+    const kpiPrepayments      = document.getElementById('kpiPrepayments');
+    const kpiOverdueCount     = document.getElementById('kpiOverdueCount');
+
+    const overdueTableBody    = document.getElementById('overdueTableBody');
+    const upcomingTableBody   = document.getElementById('upcomingTableBody');
+    const prepaymentTableBody = document.getElementById('prepaymentTableBody');
+    const allTableBody        = document.getElementById('allTableBody');
+    const snapshotInfo        = document.getElementById('snapshotInfo');
+
+    // Cash flow forecast KPIs
+    const cf7  = document.getElementById('cf7');
+    const cf14 = document.getElementById('cf14');
+    const cf30 = document.getElementById('cf30');
+    const cf60 = document.getElementById('cf60');
+
+    // Chat elements
+    const chatToggle = document.getElementById('chatToggle');
+    const chatWindow = document.getElementById('chatWindow');
+    const chatBody   = document.getElementById('chatBody');
+    const chatInput  = document.getElementById('chatInput');
+    const chatSend   = document.getElementById('chatSend');
+
+    let allRows = [];
+    let enrichedRows = []; // with parsed dates
+
+    // Raw data for Excel exports
+    let paymentsTrendRaw = [];
+    let topSuppliersRaw  = [];
+    let categoryRaw      = [];
+    let debtShareRaw     = [];
+    let cashFlowRaw      = [];
+    let overdueRaw       = [];
+    let upcomingRaw      = [];
+
+    let charts = {
+      paymentsTrend: null,
+      topSuppliers: null,
+      category: null,
+      debtShare: null,
+      cashFlow: null
+    };
+
+    // Optional manual upload (still allowed but not needed)
+    excelInput.addEventListener('change', handleExcelFile, false);
+    searchInput.addEventListener('input', () => renderAllTable(enrichedRows, searchInput.value));
+    rangeBtn.addEventListener('click', handleRangeCalculation);
+
+    downloadTrendBtn.addEventListener('click', downloadTrendExcel);
+    downloadTopSuppliersBtn.addEventListener('click', downloadTopSuppliersExcel);
+    downloadCategoryBtn.addEventListener('click', downloadCategoryExcel);
+    downloadDebtShareBtn.addEventListener('click', downloadDebtShareExcel);
+    downloadCashFlowBtn.addEventListener('click', downloadCashFlowExcel);
+    downloadOverdueBtn.addEventListener('click', downloadOverdueExcel);
+    downloadUpcomingBtn.addEventListener('click', downloadUpcomingExcel);
+
+    // Chat events
+    chatToggle.addEventListener('click', () => {
+      chatWindow.classList.toggle('open');
+    });
+
+    chatSend.addEventListener('click', sendChatMessage);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChatMessage();
+    });
+
+    function sendChatMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const userDiv = document.createElement('div');
+      userDiv.className = 'chat-message user';
+      userDiv.textContent = text;
+      chatBody.appendChild(userDiv);
+
+      const botDiv = document.createElement('div');
+      botDiv.className = 'chat-message bot';
+      botDiv.textContent = 'Note saved locally: ' + text;
+      chatBody.appendChild(botDiv);
+
+      chatBody.scrollTop = chatBody.scrollHeight;
+      chatInput.value = '';
+    }
+
+    // Auto-load data from Python API + FX on page load
+    window.addEventListener('load', () => {
+      loadFromServer();   // 🔴 NEW: load from /api/invoices instead of reading Excel directly
+      loadUSD_CBU();      // FX
+    });
+
+    // ---------- FX FUNCTION: USD / UZS from CBU ----------
+    async function loadUSD_CBU() {
+      try {
+        const res = await fetch("https://cbu.uz/oz/arkhiv-kursov-valyut/json/USD/");
+        const data = await res.json();
+        const uzs = parseFloat(data[0].Rate);
+        document.getElementById("usdRate").textContent = uzs.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      } catch (err) {
+        document.getElementById("usdRate").textContent = "Error";
+      }
+    }
+
+    // ---------- NEW: LOAD DATA FROM PYTHON BACKEND ----------
+
+    function loadFromServer() {
+      fetch("/api/invoices")
+        .then(response => {
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (!Array.isArray(data) || data.length === 0) {
+            fileInfo.textContent = "No data received from server (api/invoices).";
+            return;
+          }
+          // Data is row objects with column names from Excel
+          allRows = data.map(normalizeRow);
+          fileInfo.textContent =
+            `Loaded from server (invoice_data.xlsx) – ${allRows.length} invoice rows.`;
+          buildDashboard(allRows);
+        })
+        .catch(err => {
+          console.error("Error loading data from server:", err);
+          fileInfo.textContent =
+            "Error loading from server: " + err.message + ". You can still upload a file manually.";
+        });
+    }
+
+    // ---------- EXCEL LOADING (manual upload still supported) ----------
+
+    function handleExcelFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        processWorkbook(workbook, file.name);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function processWorkbook(workbook, label) {
+      const firstSheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[firstSheetName];
+
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      allRows = rows.map(normalizeRow);
+
+      fileInfo.textContent = `Loaded (manual): ${label} – ${allRows.length} invoice rows.`;
+      buildDashboard(allRows);
+    }
+
+    function normalizeRow(row) {
+      const get = (key) => {
+        if (row[key] !== undefined) return row[key];
+        const foundKey = Object.keys(row).find(
+          k => k.replace(/\s+/g,'').toLowerCase() === key.toLowerCase()
+        );
+        return foundKey ? row[foundKey] : "";
+      };
+
+      return {
+        Supplier: String(get('Supplier')).trim(),
+        ContractNumber: String(get('ContractNumber')).trim(),
+        InvoiceNumber: String(get('InvoiceNumber')).trim(),
+        Amount: Number(get('Amount')) || 0,
+        Currency: String(get('Currency')).trim(),
+        Status: String(get('Status')).trim(),
+        DueDateRaw: get('DueDate'),
+        PaymentDateRaw: get('PaymentDate'),
+        IsPrepayment: String(get('IsPrepayment')).trim(),
+        Category: String(get('Category')).trim()
+      };
+    }
+
+    function excelDateToJSDate(value) {
+      if (typeof value === 'number') {
+        const utc_days = Math.floor(value - 25569);
+        const utc_value = utc_days * 86400;
+        return new Date(utc_value * 1000);
+      }
+      if (typeof value === 'string' && value.trim() !== "") {
+        const d = new Date(value);
+        if (!isNaN(d)) return d;
+      }
+      return null;
+    }
+
+    function formatDate(d) {
+      if (!d || isNaN(d)) return "";
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const da = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${da}`;
+    }
+
+    function formatAmount(num) {
+      return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // ---------- DASHBOARD CALCULATIONS ----------
+
+    function buildDashboard(rows) {
+      if (!rows || rows.length === 0) return;
+      const today = new Date();
+      const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const last10Days = new Date(todayMid);
+      last10Days.setDate(last10Days.getDate() - 10);
+      const monthStart = new Date(todayMid.getFullYear(), todayMid.getMonth(), 1);
+      const in14Days = new Date(todayMid);
+      in14Days.setDate(in14Days.getDate() + 14);
+
+      let totalDebt = 0;
+      let totalOverdue = 0;
+      let last10DaysPayments = 0;
+      let thisMonthPayments = 0;
+      let totalPrepayments = 0;
+      let overdueCount = 0;
+
+      const paymentsByMonth = {};
+      const paidBySupplier = {};
+      const categoryDebt = { Direct: 0, Indirect: 0, Service: 0, Other: 0 };
+      const debtBySupplier = {};   // for pie chart
+
+      const forecastBuckets = {
+        '0-7': 0,
+        '8-14': 0,
+        '15-30': 0,
+        '31-60': 0
+      };
+
+      const overdueRows = [];
+      const upcomingRows = [];
+      const prepaymentRows = [];
+
+      enrichedRows = rows.map(r => {
+        const due = excelDateToJSDate(r.DueDateRaw);
+        const pay = excelDateToJSDate(r.PaymentDateRaw);
+        return { ...r, DueDate: due, PaymentDate: pay };
+      });
+
+      enrichedRows.forEach(r => {
+        const status = r.Status.toLowerCase();
+        const amount = r.Amount || 0;
+        const isPrepay = r.IsPrepayment.toLowerCase() === 'yes';
+        const supplier = r.Supplier || '';
+        const catRaw = (r.Category || '').toLowerCase();
+        let catKey = 'Other';
+        if (catRaw === 'direct') catKey = 'Direct';
+        else if (catRaw === 'indirect') catKey = 'Indirect';
+        else if (catRaw === 'service') catKey = 'Service';
+
+        if (status === 'unpaid') {
+          totalDebt += amount;
+          categoryDebt[catKey] += amount;
+
+          // Supplier debt sum
+          debtBySupplier[supplier] = (debtBySupplier[supplier] || 0) + amount;
+
+          if (r.DueDate) {
+            const diffDays = Math.round((r.DueDate - todayMid) / (1000*60*60*24));
+
+            // Overdue
+            if (r.DueDate < todayMid) {
+              totalOverdue += amount;
+              overdueCount += 1;
+              const overdueDays = Math.round((todayMid - r.DueDate) / (1000*60*60*24));
+              overdueRows.push({ ...r, DaysOverdue: overdueDays });
+
+              // Overdue also considered immediate (0-7 days) in forecast
+              forecastBuckets['0-7'] += amount;
+            } else {
+              // Forecast buckets based on days until due
+              if (diffDays <= 7) forecastBuckets['0-7'] += amount;
+              else if (diffDays <= 14) forecastBuckets['8-14'] += amount;
+              else if (diffDays <= 30) forecastBuckets['15-30'] += amount;
+              else if (diffDays <= 60) forecastBuckets['31-60'] += amount;
+            }
+
+            // Upcoming <= 14 days for table
+            if (r.DueDate >= todayMid && r.DueDate <= in14Days) {
+              const daysLeft = Math.round((r.DueDate - todayMid) / (1000*60*60*24));
+              upcomingRows.push({ ...r, DaysLeft: daysLeft });
+            }
+          }
+        }
+
+        if (status === 'paid' && r.PaymentDate) {
+          if (r.PaymentDate >= last10Days && r.PaymentDate <= todayMid) {
+            last10DaysPayments += amount;
+          }
+          if (r.PaymentDate >= monthStart && r.PaymentDate <= todayMid) {
+            thisMonthPayments += amount;
+          }
+
+          const key = `${r.PaymentDate.getFullYear()}-${String(r.PaymentDate.getMonth()+1).padStart(2,'0')}`;
+          paymentsByMonth[key] = (paymentsByMonth[key] || 0) + amount;
+
+          paidBySupplier[supplier] = (paidBySupplier[supplier] || 0) + amount;
+        }
+
+        if (isPrepay) {
+          totalPrepayments += amount;
+          prepaymentRows.push(r);
+        }
+      });
+
+      // KPIs (raw sums – mixed currencies)
+      kpiTotalDebt.textContent        = formatAmount(totalDebt);
+      kpiTotalOverdue.textContent     = formatAmount(totalOverdue);
+      kpiLast10DaysPayments.textContent = formatAmount(last10DaysPayments);
+      kpiThisMonthPayments.textContent= formatAmount(thisMonthPayments);
+      kpiPrepayments.textContent      = formatAmount(totalPrepayments);
+      kpiOverdueCount.textContent     = overdueCount.toString();
+
+      const uniqueSuppliers = new Set(enrichedRows.map(r => r.Supplier || '')).size;
+      const allDueDates = enrichedRows.map(r => r.DueDate).filter(d => d && !isNaN(d));
+      const allPayDates = enrichedRows.map(r => r.PaymentDate).filter(d => d && !isNaN(d));
+      const allDates = [...allDueDates, ...allPayDates];
+      const minDate = allDates.sort((a,b)=>a-b)[0];
+      const maxDate = allDates.sort((a,b)=>b-a)[0];
+      snapshotInfo.textContent =
+        `Loaded ${enrichedRows.length} invoices from ${uniqueSuppliers} suppliers. ` +
+        (minDate && maxDate ? `Date coverage: ${formatDate(minDate)} to ${formatDate(maxDate)}.` : '');
+
+      // Cash flow forecast KPIs
+      cf7.textContent  = formatAmount(forecastBuckets['0-7']);
+      cf14.textContent = formatAmount(forecastBuckets['8-14']);
+      cf30.textContent = formatAmount(forecastBuckets['15-30']);
+      cf60.textContent = formatAmount(forecastBuckets['31-60']);
+
+      buildPaymentsTrendChart(paymentsByMonth);
+      buildTopSuppliersChart(paidBySupplier);
+      buildCategoryChart(categoryDebt);
+      buildDebtShareChart(debtBySupplier);
+      buildCashFlowChart(forecastBuckets);
+
+      renderOverdueTable(overdueRows);
+      renderUpcomingTable(upcomingRows);
+      renderPrepaymentTable(prepaymentRows);
+      renderAllTable(enrichedRows, searchInput.value);
+    }
+
+    // ---------- CHARTS ----------
+
+    function buildPaymentsTrendChart(paymentsByMonth) {
+      const ctx = document.getElementById('paymentsTrendChart').getContext('2d');
+      if (charts.paymentsTrend) charts.paymentsTrend.destroy();
+
+      const today = new Date();
+      const labels = [];
+      const data = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        labels.push(key);
+        data.push(paymentsByMonth[key] || 0);
+      }
+
+      // Save raw data for Excel export
+      paymentsTrendRaw = labels.map((m, idx) => ({
+        Month: m,
+        PaidAmount: data[idx]
+      }));
+
+      charts.paymentsTrend = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [{ label: 'Payments', data, tension: 0.25 }] },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { ticks: { callback: v => v.toLocaleString('en-US') } } }
+        }
+      });
+    }
+
+    function buildTopSuppliersChart(paidBySupplier) {
+      const ctx = document.getElementById('topSuppliersChart').getContext('2d');
+      if (charts.topSuppliers) charts.topSuppliers.destroy();
+
+      const entries = Object.entries(paidBySupplier)
+        .filter(([name]) => name)
+        .sort((a,b)=>b[1]-a[1])
+        .slice(0,10);
+
+      const labels = entries.map(e => e[0]);
+      const data = entries.map(e => e[1]);
+
+      // Save raw data for Excel export
+      topSuppliersRaw = labels.map((supplier, idx) => ({
+        Supplier: supplier,
+        PaidAmount: data[idx]
+      }));
+
+      charts.topSuppliers = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Paid Amount', data }] },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { callback: v => v.toLocaleString('en-US') } } }
+        }
+      });
+    }
+
+    function buildCategoryChart(categoryDebt) {
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+      if (charts.category) charts.category.destroy();
+
+      const labels = Object.keys(categoryDebt);
+      const data = labels.map(k => categoryDebt[k]);
+
+      // Save raw data for Excel export
+      categoryRaw = labels.map((cat, idx) => ({
+        Category: cat,
+        UnpaidDebt: data[idx]
+      }));
+
+      charts.category = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Unpaid Debt', data }] },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { ticks: { callback: v => v.toLocaleString('en-US') } } }
+        }
+      });
+    }
+
+    function buildDebtShareChart(debtBySupplier) {
+      const ctx = document.getElementById('debtShareChart').getContext('2d');
+      if (charts.debtShare) charts.debtShare.destroy();
+
+      const entries = Object.entries(debtBySupplier)
+        .filter(([name, val]) => name && val > 0)
+        .sort((a,b)=>b[1]-a[1]);
+
+      const top = entries.slice(0,8);
+      const others = entries.slice(8);
+      const othersSum = others.reduce((sum, e) => sum + e[1], 0);
+
+      const labels = top.map(e => e[0]);
+      const data = top.map(e => e[1]);
+
+      if (othersSum > 0) {
+        labels.push('Others');
+        data.push(othersSum);
+      }
+
+      // Save raw data for Excel export
+      debtShareRaw = labels.map((supplier, idx) => ({
+        Supplier: supplier,
+        UnpaidDebt: data[idx]
+      }));
+
+      charts.debtShare = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Debt Share',
+            data
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+
+    function buildCashFlowChart(forecastBuckets) {
+      const ctx = document.getElementById('cashFlowChart').getContext('2d');
+      if (charts.cashFlow) charts.cashFlow.destroy();
+
+      const labels = ['0–7', '8–14', '15–30', '31–60'];
+      const data = [
+        forecastBuckets['0-7'],
+        forecastBuckets['8-14'],
+        forecastBuckets['15-30'],
+        forecastBuckets['31-60']
+      ];
+
+      // Save raw data for Excel export
+      cashFlowRaw = [
+        { Bucket: '0–7 days',  UnpaidAmount: forecastBuckets['0-7']  },
+        { Bucket: '8–14 days', UnpaidAmount: forecastBuckets['8-14'] },
+        { Bucket: '15–30 days',UnpaidAmount: forecastBuckets['15-30']},
+        { Bucket: '31–60 days',UnpaidAmount: forecastBuckets['31-60']}
+      ];
+
+      charts.cashFlow = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Unpaid Amount',
+            data
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: { callback: v => v.toLocaleString('en-US') }
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- TABLES ----------
+
+    function renderOverdueTable(rows) {
+      overdueTableBody.innerHTML = "";
+      overdueRaw = [];
+      rows.sort((a,b) => b.DaysOverdue - a.DaysOverdue);
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.Supplier)}</td>
+          <td>${escapeHtml(r.InvoiceNumber)}</td>
+          <td>${formatAmount(r.Amount)}</td>
+          <td>${escapeHtml(r.Currency)}</td>
+          <td>${formatDate(r.DueDate)}</td>
+          <td><span class="badge badge-danger">${r.DaysOverdue} d</span></td>
+        `;
+        overdueTableBody.appendChild(tr);
+
+        overdueRaw.push({
+          Supplier: r.Supplier,
+          InvoiceNumber: r.InvoiceNumber,
+          Amount: r.Amount,
+          Currency: r.Currency,
+          DueDate: r.DueDate ? formatDate(r.DueDate) : "",
+          DaysOverdue: r.DaysOverdue
+        });
+      });
+    }
+
+    function renderUpcomingTable(rows) {
+      upcomingTableBody.innerHTML = "";
+      upcomingRaw = [];
+      rows.sort((a,b) => a.DaysLeft - b.DaysLeft);
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.Supplier)}</td>
+          <td>${escapeHtml(r.InvoiceNumber)}</td>
+          <td>${formatAmount(r.Amount)}</td>
+          <td>${escapeHtml(r.Currency)}</td>
+          <td>${formatDate(r.DueDate)}</td>
+          <td><span class="badge badge-warning">${r.DaysLeft} d</span></td>
+        `;
+        upcomingTableBody.appendChild(tr);
+
+        upcomingRaw.push({
+          Supplier: r.Supplier,
+          InvoiceNumber: r.InvoiceNumber,
+          Amount: r.Amount,
+          Currency: r.Currency,
+          DueDate: r.DueDate ? formatDate(r.DueDate) : "",
+          DaysLeft: r.DaysLeft
+        });
+      });
+    }
+
+    function renderPrepaymentTable(rows) {
+      prepaymentTableBody.innerHTML = "";
+      rows.forEach(r => {
+        const statusLower = r.Status.toLowerCase();
+        const statusBadge = statusLower === 'paid'
+          ? '<span class="badge badge-success">Paid</span>'
+          : '<span class="badge badge-soft">Unpaid</span>';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.Supplier)}</td>
+          <td>${escapeHtml(r.InvoiceNumber)}</td>
+          <td>${formatAmount(r.Amount)}</td>
+          <td>${escapeHtml(r.Currency)}</td>
+          <td>${statusBadge}</td>
+          <td>${r.PaymentDate ? formatDate(r.PaymentDate) : ""}</td>
+        `;
+        prepaymentTableBody.appendChild(tr);
+      });
+    }
+
+    function renderAllTable(rows, query) {
+      allTableBody.innerHTML = "";
+      const q = (query || "").toLowerCase().trim();
+      let filtered = rows;
+      if (q) {
+        filtered = rows.filter(r => {
+          const combined = `${r.Supplier} ${r.InvoiceNumber} ${r.ContractNumber} ${r.Category}`.toLowerCase();
+          return combined.includes(q);
+        });
+      }
+
+      filtered.forEach(r => {
+        const statusLower = r.Status.toLowerCase();
+        let statusBadge;
+        if (statusLower === 'paid') statusBadge = '<span class="badge badge-success">Paid</span>';
+        else if (statusLower === 'unpaid') statusBadge = '<span class="badge badge-danger">Unpaid</span>';
+        else statusBadge = `<span class="badge badge-soft">${escapeHtml(r.Status || '')}</span>`;
+
+        const prepay = r.IsPrepayment.toLowerCase() === 'yes'
+          ? '<span class="badge badge-warning">Yes</span>'
+          : '<span class="badge badge-soft">No</span>';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.Supplier)}</td>
+          <td>${escapeHtml(r.InvoiceNumber)}</td>
+          <td>${escapeHtml(r.ContractNumber)}</td>
+          <td>${formatAmount(r.Amount)}</td>
+          <td>${escapeHtml(r.Currency)}</td>
+          <td>${statusBadge}</td>
+          <td>${escapeHtml(r.Category)}</td>
+          <td>${r.DueDate ? formatDate(r.DueDate) : ""}</td>
+          <td>${r.PaymentDate ? formatDate(r.PaymentDate) : ""}</td>
+          <td>${prepay}</td>
+        `;
+        allTableBody.appendChild(tr);
+      });
+    }
+
+    // ---------- RANGE CALC: PAID IN EUR / USD + DEBTS EUR / USD ----------
+
+    function handleRangeCalculation() {
+      if (!enrichedRows || enrichedRows.length === 0) {
+        rangeResult.innerHTML =
+          'Total paid in selected period – EUR: – , USD: –<br>' +
+          'Unpaid debt (DueDate in period) – EUR: – , USD: –';
+        return;
+      }
+      const fromVal = rangeFrom.value;
+      const toVal = rangeTo.value;
+      if (!fromVal || !toVal) {
+        rangeResult.innerHTML =
+          'Please select both From and To dates.<br>' +
+          'Unpaid debt (DueDate in period) – EUR: – , USD: –';
+        return;
+      }
+      const fromDate = new Date(fromVal + 'T00:00:00');
+      const toDate   = new Date(toVal + 'T23:59:59');
+
+      let paidEUR = 0;
+      let paidUSD = 0;
+      let debtEUR = 0;
+      let debtUSD = 0;
+
+      enrichedRows.forEach(r => {
+        const statusLower = r.Status.toLowerCase();
+        const amount = r.Amount || 0;
+        const currency = (r.Currency || '').trim().toUpperCase();
+
+        // Paid in period by PaymentDate – split EUR / USD
+        if (r.PaymentDate && !isNaN(r.PaymentDate) &&
+            r.PaymentDate >= fromDate && r.PaymentDate <= toDate &&
+            statusLower === 'paid') {
+
+          if (currency === 'EUR' || currency === '€') {
+            paidEUR += amount;
+          } else if (currency === 'USD' || currency === 'US$' || currency === '$') {
+            paidUSD += amount;
+          }
+        }
+
+        // Unpaid debt in period by DueDate – split EUR / USD
+        if (r.DueDate && !isNaN(r.DueDate) &&
+            r.DueDate >= fromDate && r.DueDate <= toDate &&
+            statusLower === 'unpaid') {
+
+          if (currency === 'EUR' || currency === '€') {
+            debtEUR += amount;
+          } else if (currency === 'USD' || currency === 'US$' || currency === '$') {
+            debtUSD += amount;
+          }
+        }
+      });
+
+      rangeResult.innerHTML =
+        'Total paid in selected period – EUR: <strong>' + formatAmount(paidEUR) +
+        '</strong> , USD: <strong>' + formatAmount(paidUSD) + '</strong><br>' +
+        'Unpaid debt (DueDate in period) – EUR: <strong>' + formatAmount(debtEUR) +
+        '</strong> , USD: <strong>' + formatAmount(debtUSD) + '</strong>';
+    }
+
+    // ---------- XLSX EXPORTS FOR ALL CHARTS & TABLES ----------
+
+    function exportJsonToExcel(jsonArr, sheetName, fileName) {
+      if (!jsonArr || jsonArr.length === 0) {
+        alert('No data to export.');
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(jsonArr);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, fileName);
+    }
+
+    function downloadTrendExcel() {
+      if (!paymentsTrendRaw || paymentsTrendRaw.length === 0) {
+        alert('No trend data to export. Load data first.');
+        return;
+      }
+      exportJsonToExcel(paymentsTrendRaw, 'PaymentsTrend', 'payments_trend.xlsx');
+    }
+
+    function downloadTopSuppliersExcel() {
+      if (!topSuppliersRaw || topSuppliersRaw.length === 0) {
+        alert('No top suppliers data to export. Load data first.');
+        return;
+      }
+      exportJsonToExcel(topSuppliersRaw, 'TopSuppliers', 'top_suppliers.xlsx');
+    }
+
+    function downloadCategoryExcel() {
+      if (!categoryRaw || categoryRaw.length === 0) {
+        alert('No category data to export. Load data first.');
+        return;
+      }
+      exportJsonToExcel(categoryRaw, 'CategoryDebt', 'category_breakdown.xlsx');
+    }
+
+    function downloadDebtShareExcel() {
+      if (!debtShareRaw || debtShareRaw.length === 0) {
+        alert('No debt share data to export. Load data first.');
+        return;
+      }
+      exportJsonToExcel(debtShareRaw, 'DebtShare', 'debt_share.xlsx');
+    }
+
+    function downloadCashFlowExcel() {
+      if (!cashFlowRaw || cashFlowRaw.length === 0) {
+        alert('No cash flow data to export. Load data first.');
+        return;
+      }
+      exportJsonToExcel(cashFlowRaw, 'CashFlow', 'cash_flow_forecast.xlsx');
+    }
+
+    function downloadOverdueExcel() {
+      if (!overdueRaw || overdueRaw.length === 0) {
+        alert('No overdue invoices to export.');
+        return;
+      }
+      exportJsonToExcel(overdueRaw, 'OverdueInvoices', 'overdue_invoices.xlsx');
+    }
+
+    function downloadUpcomingExcel() {
+      if (!upcomingRaw || upcomingRaw.length === 0) {
+        alert('No upcoming payments to export.');
+        return;
+      }
+      exportJsonToExcel(upcomingRaw, 'UpcomingPayments', 'upcoming_payments.xlsx');
+    }
+
+    // ---------- UTILS ----------
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
